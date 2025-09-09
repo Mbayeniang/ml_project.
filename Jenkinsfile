@@ -1,32 +1,37 @@
 pipeline {
     agent any
-
+    environment {
+        DOCKER_USERNAME = 'niangsmb'
+    }
     stages {
-        stage('Checkout') {
+        stage('Build Images') {
             steps {
-                git branch: 'main', url: 'https://github.com/Mbayeniang/ml_project.git'
+                sh 'docker build -t ${DOCKER_USERNAME}/ml-backend:latest ./backend'
+                sh 'docker build -t ${DOCKER_USERNAME}/ml-frontend:latest ./frontend'
             }
         }
-
-        stage('Build Backend') {
+        
+        stage('Push Images') {
             steps {
-                sh 'echo "Building backend container..."'
-                sh 'docker build -t ml-backend ./backend'
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub-credentials',
+                    usernameVariable: 'DOCKER_USER',
+                    passwordVariable: 'DOCKER_PASSWORD'
+                )]) {
+                    sh 'echo $DOCKER_PASSWORD | docker login -u $DOCKER_USER --password-stdin'
+                    sh 'docker push ${DOCKER_USERNAME}/ml-backend:latest'
+                    sh 'docker push ${DOCKER_USERNAME}/ml-frontend:latest'
+                    sh 'docker logout'
+                }
             }
         }
-
-        stage('Build Frontend') {
-            steps {
-                sh 'echo "Building frontend container..."'
-                sh 'docker build -t ml-frontend ./frontend'
-            }
+    }
+    post {
+        success {
+            echo '✅ Build réussi!'
         }
-
-        stage('Deploy to Kubernetes') {
-            steps {
-                sh 'echo "Applying Kubernetes manifests..."'
-                sh 'kubectl apply -f manifests/'
-            }
+        failure {
+            echo '❌ Build échoué!'
         }
     }
 }
