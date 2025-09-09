@@ -1,38 +1,17 @@
+version: '3.8'
 services:
-  db:
-    image: mysql:8.0
-    environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-      MYSQL_DATABASE: ${MYSQL_DATABASE}
-      MYSQL_USER: ${MYSQL_USER}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+  jenkins:
+    image: jenkins/jenkins:lts
+    container_name: jenkins
     ports:
-      - "3306:3306"
+      - "8080:8080"
+      - "50000:50000"
     volumes:
-      - db_data:/var/lib/mysql
-
-  backend:
-    build: ./backend
-    depends_on:
-      - db
-    ports:
-      - "5000:5000"
-    environment:
-      MYSQL_HOST: db
-      MYSQL_DATABASE: ${MYSQL_DATABASE}
-      MYSQL_USER: ${MYSQL_USER}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
-      FLASK_ENV: development
-
-  frontend:
-    build: ./frontend
-    ports:
-      - "3000:3000"
-    environment:
-       REACT_APP_BACKEND_URL: ${REACT_APP_BACKEND_URL}
-       CHOKIDAR_USEPOLLING: true
-    depends_on:
-      - backend
+      - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock  # Monte le socket Docker
+      - /usr/bin/docker:/usr/bin/docker  # Monte le binaire Docker
+    user: root  # Nécessaire pour les permissions Docker
+    restart: unless-stopped
 
 volumes:
-  db_data:
+  jenkins_home:
